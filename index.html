@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TRICK ZONE BOOST CENTER - Temp Mail</title>
+
+<style>
+body{
+  margin:0;
+  font-family: Arial, sans-serif;
+  background: linear-gradient(135deg,#0f172a,#1e293b);
+  color:white;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  min-height:100vh;
+}
+
+.wrapper{
+  width:100%;
+  max-width:1000px;
+  padding:40px;
+}
+
+.container{
+  background:#0f172a;
+  padding:40px;
+  border-radius:15px;
+  box-shadow:0 0 25px rgba(0,0,0,0.6);
+  text-align:center;
+}
+
+h1{ font-size:32px; }
+
+button{
+  padding:12px 25px;
+  margin:10px;
+  border:none;
+  border-radius:8px;
+  cursor:pointer;
+  font-weight:bold;
+  font-size:16px;
+}
+
+.generate{ background:#22c55e; color:white; }
+.inbox{ background:#3b82f6; color:white; }
+.copy{ background:#f59e0b; color:white; }
+
+.email-box{
+  background:#1e293b;
+  padding:15px;
+  border-radius:8px;
+  margin-top:15px;
+  font-size:18px;
+}
+
+.timer{
+  margin-top:10px;
+  font-size:18px;
+  color:#f87171;
+  font-weight:bold;
+}
+
+ul{
+  list-style:none;
+  padding:0;
+  margin-top:20px;
+  text-align:left;
+}
+
+li{
+  background:#1e293b;
+  margin:10px 0;
+  padding:15px;
+  border-radius:8px;
+  cursor:pointer;
+}
+
+.message-view{
+  background:#111827;
+  padding:20px;
+  margin-top:20px;
+  border-radius:10px;
+  text-align:left;
+}
+
+footer{
+  margin-top:30px;
+  font-size:14px;
+  color:#64748b;
+  text-align:center;
+}
+
+a{ color:#38bdf8; text-decoration:none; }
+</style>
+</head>
+
+<body>
+
+<div class="wrapper">
+<div class="container">
+
+<h1>TRICK ZONE BOOST CENTER</h1>
+<p>Free Temp Mail For Personal Use</p>
+
+<button class="generate" onclick="createEmail()">Generate Email</button>
+
+<div class="email-box">
+<b>Email:</b> <span id="email"></span>
+</div>
+
+<div class="timer">
+Time Left: <span id="countdown">00:00</span>
+</div>
+
+<button class="copy" onclick="copyEmail()">Copy Email</button>
+<button class="inbox" onclick="checkInbox()">Check Inbox</button>
+
+<ul id="messages"></ul>
+
+<div id="fullMessage" class="message-view" style="display:none;"></div>
+
+</div>
+
+<footer>
+<p>Contact Owner MR SHUVO AHAMMAD</p>
+<p>© 2026 Dev by TRICK ZONE BOOST CENTER. All rights reserved.</p>
+<p>User: @SHUVO_MAHMUD01</p>
+<p>Channel: <a href="https://t.me/boost_help_zone04" target="_blank">Join Telegram</a></p>
+</footer>
+</div>
+
+<script>
+let token="";
+let address="";
+let password="12345678";
+let autoRefresh;
+let timerInterval;
+let timeLeft=600; // 10 minutes
+
+async function createEmail(){
+  let domains=await fetch("https://api.mail.tm/domains");
+  let domainData=await domains.json();
+  let domain=domainData["hydra:member"][0].domain;
+
+  address=Math.random().toString(36).substring(2,10)+"@"+domain;
+
+  await fetch("https://api.mail.tm/accounts",{
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({address:address,password:password})
+  });
+
+  let login=await fetch("https://api.mail.tm/token",{
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({address:address,password:password})
+  });
+
+  let loginData=await login.json();
+  token=loginData.token;
+
+  document.getElementById("email").innerText=address;
+
+  if(autoRefresh) clearInterval(autoRefresh);
+  autoRefresh=setInterval(checkInbox,10000);
+
+  startTimer();
+}
+
+function startTimer(){
+  clearInterval(timerInterval);
+  timeLeft=600;
+  timerInterval=setInterval(()=>{
+    let minutes=Math.floor(timeLeft/60);
+    let seconds=timeLeft%60;
+    document.getElementById("countdown").innerText=
+      (minutes<10?"0":"")+minutes+":"+(seconds<10?"0":"")+seconds;
+    timeLeft--;
+
+    if(timeLeft<0){
+      clearInterval(timerInterval);
+      clearInterval(autoRefresh);
+      token="";
+      address="";
+      document.getElementById("email").innerText="Expired";
+      document.getElementById("messages").innerHTML="";
+      document.getElementById("countdown").innerText="00:00";
+      alert("Email Expired! Generate New One.");
+    }
+  },1000);
+}
+
+function copyEmail(){
+  if(address){
+    navigator.clipboard.writeText(address);
+    alert("Email Copied!");
+  }
+}
+
+async function checkInbox(){
+  if(!token) return;
+
+  let res=await fetch("https://api.mail.tm/messages",{
+    headers:{Authorization:"Bearer "+token}
+  });
+
+  let data=await res.json();
+  let list=document.getElementById("messages");
+  list.innerHTML="";
+
+  if(data["hydra:member"].length===0){
+    list.innerHTML="<li>No messages yet</li>";
+    return;
+  }
+
+  data["hydra:member"].forEach(msg=>{
+    let li=document.createElement("li");
+    li.innerHTML="<b>"+msg.subject+"</b><br>From: "+msg.from.address;
+    li.onclick=()=>openMessage(msg.id);
+    list.appendChild(li);
+  });
+}
+
+async function openMessage(id){
+  let res=await fetch("https://api.mail.tm/messages/"+id,{
+    headers:{Authorization:"Bearer "+token}
+  });
+
+  let data=await res.json();
+  let view=document.getElementById("fullMessage");
+  view.style.display="block";
+  view.innerHTML="<h3>"+data.subject+"</h3><p><b>From:</b> "+data.from.address+"</p><hr>"+data.text;
+}
+</script>
+
+</body>
+</html>
